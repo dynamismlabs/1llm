@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg18-trixie
+    container_name: 1llm-postgres
+    restart: unless-stopped
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: onellm
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+  redis:
+    image: redis:8-alpine
+    container_name: 1llm-redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - redisdata:/data
+
+volumes:
+  pgdata:
+  redisdata:

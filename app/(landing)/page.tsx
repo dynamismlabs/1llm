@@ -9,8 +9,13 @@ import {
 } from "@/components/ui/accordion"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import { auth } from "@/lib/auth"
+import { headers } from "next/headers"
+import { redirect } from "next/navigation"
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (session) redirect("/dashboard")
   return (
     <div className="flex flex-col w-full">
       {/* Navbar */}
@@ -27,11 +32,11 @@ export default function LandingPage() {
             <Link href="#pricing" className="hover:text-primary transition-colors">Pricing</Link>
           </nav>
           <div className="flex items-center gap-4">
-            <Link href="/dashboard" className="text-sm font-medium hover:underline underline-offset-4 hidden sm:block">
+            <Link href="/login" className="text-sm font-medium hover:underline underline-offset-4 hidden sm:block">
               Sign In
             </Link>
-            <Button asChild>
-              <Link href="/dashboard">Get Started</Link>
+            <Button render={<Link href="/register" />}>
+              Get Started
             </Button>
           </div>
         </div>
@@ -42,9 +47,11 @@ export default function LandingPage() {
         <div className="container mx-auto px-4 md:px-6">
           <div className="grid gap-6 lg:grid-cols-[1fr_400px] lg:gap-12 xl:grid-cols-[1fr_600px]">
             <div className="flex flex-col justify-center space-y-4">
-              <div className="inline-flex items-center rounded-lg bg-muted px-3 py-1 text-sm font-medium">
-                <Badge variant="secondary" className="mr-2">New</Badge>
-                The Secure Passport for AI Apps
+              <div>
+                <div className="inline-flex items-center rounded-lg bg-muted px-3 py-1 text-sm font-medium w-auto">
+                  <Badge variant="secondary" className="mr-2">New</Badge>
+                  The Secure Passport for AI Apps
+                </div>
               </div>
               <h1 className="text-3xl font-bold tracking-tighter sm:text-5xl xl:text-6xl/none">
                 One Key to Unlock Every AI App
@@ -52,16 +59,16 @@ export default function LandingPage() {
               <p className="max-w-[600px] text-muted-foreground md:text-xl">
                 Store your provider keys once in your secure 1LLM vault. Connect to any supported AI app instantly without ever exposing your secrets again.
               </p>
+              <p className="max-w-[600px] text-muted-foreground md:text-xl">
+                Effortless for you. Seamless for developers.
+              </p>
               <div className="flex flex-col gap-2 min-[400px]:flex-row">
                 <Button size="lg" className="gap-2">
                   Get Your Passport <ArrowRight className="h-4 w-4" />
                 </Button>
-                <Button size="lg" variant="outline">
-                  View Demo
-                </Button>
               </div>
               <div className="text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">1,000+</span> users trust 1LLM. Open Source compatible.
+                <span className="font-medium text-foreground">1,000+</span> users trust 1LLM. OpenRouter compatible.
               </div>
             </div>
             <div className="mx-auto aspect-video overflow-hidden rounded-xl border bg-muted/50 object-cover object-center sm:w-full lg:order-last">
@@ -500,7 +507,7 @@ export default function LandingPage() {
       <section className="w-full py-12 md:py-24">
         <div className="container mx-auto px-4 md:px-6 max-w-3xl">
           <h2 className="text-3xl font-bold tracking-tighter text-center mb-12">Frequently Asked Questions</h2>
-          <Accordion type="single" collapsible className="w-full">
+          <Accordion className="w-full">
             <AccordionItem value="item-1">
               <AccordionTrigger>Is 1LLM secure?</AccordionTrigger>
               <AccordionContent>

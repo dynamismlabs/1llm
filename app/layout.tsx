@@ -18,6 +18,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "1LLM",
   description: "1LLM is a open source LLM proxy server that allows you to use LLMs without the hassle of setting up your own infrastructure. It is compatible with OpenRouter and provides a simple API for interacting with LLMs.",
+  icons: {
+    icon: "/fav.png",
+  },
 };
 
 export default function RootLayout({

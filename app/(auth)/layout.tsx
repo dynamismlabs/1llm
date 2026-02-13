@@ -1,4 +1,4 @@
-import { Shield } from "lucide-react"
+import Image from "next/image"
 import Link from "next/link"
 import { auth } from "@/lib/auth"
 import { headers } from "next/headers"
@@ -16,7 +16,7 @@ export default async function AuthLayout({
       <div className="w-full max-w-md space-y-6">
         <div className="flex justify-center">
           <Link href="/" className="flex items-center gap-2 font-bold text-xl">
-            <Shield className="h-6 w-6 text-primary" />
+            <Image src="/logo.png" alt="1LLM" width={24} height={24} />
             <span>1LLM</span>
           </Link>
         </div>

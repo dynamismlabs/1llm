@@ -10,6 +10,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "1LLM Chat",
   description: "Chat with any LLM through the 1LLM platform.",
+  icons: {
+    icon: "/fav.png",
+  },
 };
 
 export const viewport = {

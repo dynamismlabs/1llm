@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Image from "next/image"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -19,7 +20,6 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar"
 import {
-  Shield,
   AlertTriangle,
   CheckCircle2,
   AlertCircle,
@@ -143,7 +143,7 @@ export default function ConsentForm({
         {/* Branding */}
         <div className="flex justify-center">
           <div className="flex items-center gap-2 font-bold text-xl">
-            <Shield className="h-6 w-6 text-primary" />
+            <Image src="/logo.png" alt="1LLM" width={24} height={24} />
             <span>1LLM</span>
           </div>
         </div>

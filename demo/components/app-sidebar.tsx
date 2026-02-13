@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -54,6 +55,7 @@ export function AppSidebar() {
                   setOpenMobile(false);
                 }}
               >
+                <Image src="/logo.png" alt="1LLM" width={24} height={24} />
                 <span className="cursor-pointer rounded-md px-2 font-semibold text-lg hover:bg-muted">
                   1LLM Chat
                 </span>

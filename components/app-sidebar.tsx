@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
@@ -31,6 +32,7 @@ export function AppSidebar() {
     <div className="flex h-screen w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
       <div className="flex h-16 items-center px-6 border-b border-sidebar-border">
         <Link href="/dashboard" className="flex items-center gap-2 font-bold text-sidebar-foreground">
+          <Image src="/logo.png" alt="1LLM" width={24} height={24} />
           <span className="text-xl">1LLM</span>
         </Link>
       </div>

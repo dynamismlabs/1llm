@@ -1,4 +1,5 @@
 import Link from "next/link"
+import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Shield, Key, Lock, Activity, Zap, CheckCircle2, ArrowRight, Menu, X, Terminal, Globe, Smartphone, BarChart3 } from "lucide-react"
 import {
@@ -22,7 +23,7 @@ export default async function LandingPage() {
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container mx-auto px-4 md:px-6 flex h-16 items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-xl">
-            <Shield className="h-6 w-6 text-primary" />
+            <Image src="/logo.png" alt="1LLM" width={24} height={24} />
             <span>1LLM</span>
           </div>
           <nav className="hidden md:flex gap-6 text-sm font-medium">
@@ -561,7 +562,7 @@ export default async function LandingPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
             <div className="space-y-4">
               <div className="flex items-center gap-2 font-bold text-xl">
-                <Shield className="h-6 w-6 text-primary" />
+                <Image src="/logo.png" alt="1LLM" width={24} height={24} />
                 <span>1LLM</span>
               </div>
               <p className="text-sm text-muted-foreground">

@@ -785,42 +785,26 @@ export default function KeysPage() {
                         </div>
                       </Badge>
                     ) : (
-                      <Popover>
-                        <PopoverTrigger
-                          render={
-                            <Badge
-                              variant="destructive"
-                              className="cursor-pointer"
-                            >
-                              <div className="flex items-center gap-1">
-                                <AlertCircle className="h-3 w-3" /> {key.status === "pending" ? "Pending" : "Invalid"}
-                              </div>
-                            </Badge>
-                          }
-                        />
-                        <PopoverContent className="w-64">
-                          <div className="grid gap-3">
-                            <p className="text-sm text-muted-foreground">
-                              {key.status === "pending"
-                                ? "This key hasn't been verified yet."
-                                : "This key failed verification."}
-                            </p>
-                            <Button
-                              size="sm"
-                              className="w-full gap-2"
-                              disabled={actionLoading[key.id] === "verify"}
-                              onClick={() => handleVerify(key.id)}
-                            >
-                              {actionLoading[key.id] === "verify" ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : (
-                                <ShieldCheck className="h-4 w-4" />
-                              )}
-                              Verify Now
-                            </Button>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="destructive">
+                          <div className="flex items-center gap-1">
+                            <AlertCircle className="h-3 w-3" /> {key.status === "pending" ? "Pending" : "Invalid"}
                           </div>
-                        </PopoverContent>
-                      </Popover>
+                        </Badge>
+                        <Button
+                          variant="link"
+                          size="sm"
+                          className="h-auto p-0 text-xs"
+                          disabled={actionLoading[key.id] === "verify"}
+                          onClick={() => handleVerify(key.id)}
+                        >
+                          {actionLoading[key.id] === "verify" ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            "Verify"
+                          )}
+                        </Button>
+                      </div>
                     )}
                   </TableCell>
                   <TableCell className="text-sm">

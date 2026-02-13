@@ -30,6 +30,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -842,26 +843,28 @@ export default function KeysPage() {
                           <MoreHorizontal className="h-4 w-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem
-                            className="gap-2"
-                            onClick={() => handleVerify(key.id)}
-                          >
-                            <ShieldCheck className="h-4 w-4" /> Verify
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="gap-2"
-                            onClick={() => openEditDialog(key)}
-                          >
-                            <Edit className="h-4 w-4" /> Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="gap-2 text-destructive"
-                            onClick={() => handleDelete(key.id)}
-                          >
-                            <Trash2 className="h-4 w-4" /> Delete
-                          </DropdownMenuItem>
+                          <DropdownMenuGroup>
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem
+                              className="gap-2"
+                              onClick={() => handleVerify(key.id)}
+                            >
+                              <ShieldCheck className="h-4 w-4" /> Verify
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="gap-2"
+                              onClick={() => openEditDialog(key)}
+                            >
+                              <Edit className="h-4 w-4" /> Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="gap-2 text-destructive"
+                              onClick={() => handleDelete(key.id)}
+                            >
+                              <Trash2 className="h-4 w-4" /> Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuGroup>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     )}
@@ -1058,11 +1061,10 @@ export default function KeysPage() {
                       <button
                         key={pk.id}
                         type="button"
-                        className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${
-                          isSelected
-                            ? "bg-primary/10 text-primary"
-                            : "hover:bg-muted"
-                        }`}
+                        className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${isSelected
+                          ? "bg-primary/10 text-primary"
+                          : "hover:bg-muted"
+                          }`}
                         onClick={() => {
                           setSelectedProviderKeyIds((prev) => {
                             const next = new Set(prev)
@@ -1075,9 +1077,8 @@ export default function KeysPage() {
                           })
                         }}
                       >
-                        <div className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                          isSelected ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/30"
-                        }`}>
+                        <div className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${isSelected ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/30"
+                          }`}>
                           {isSelected && <CheckCircle2 className="h-3 w-3" />}
                         </div>
                         <span className="truncate">{pk.nickname}</span>
@@ -1113,7 +1114,7 @@ export default function KeysPage() {
           setRevealedKey(null)
         }
       }}>
-        <AlertDialogContent className="sm:max-w-lg">
+        <AlertDialogContent className="max-w-3xl!">
           <AlertDialogHeader>
             <AlertDialogTitle>API Key Generated</AlertDialogTitle>
             <AlertDialogDescription>
@@ -1121,26 +1122,28 @@ export default function KeysPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="grid gap-3">
-            <div className="relative rounded-lg border bg-muted/50 p-4">
-              <code className="block break-all font-mono text-sm">
-                {revealedKey}
-              </code>
-              <Button
-                variant="outline"
-                size="sm"
-                className="absolute right-2 top-2 gap-1.5"
-                onClick={handleCopyKey}
-              >
-                {copied ? (
-                  <>
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" /> Copy
-                  </>
-                )}
-              </Button>
+            <div className="rounded-lg border bg-muted/50 p-4">
+              <div className="flex flex-col gap-2">
+                <code className="block break-all font-mono text-sm">
+                  {revealedKey}
+                </code>
+                <Button
+                  variant="default"
+                  size="sm"
+                  className="shrink-0 gap-1.5 self-start"
+                  onClick={handleCopyKey}
+                >
+                  {copied ? (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" /> Copy
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
             <div className="flex items-start gap-2 rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-3">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-600 dark:text-yellow-500" />

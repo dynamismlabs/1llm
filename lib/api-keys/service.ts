@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { db } from "@/lib/db";
 import { apiKeys, apiKeyProviderKeys, providerKeys } from "@/lib/db/schema";
 import { eq, and, isNull, inArray } from "drizzle-orm";
+import { generateAlphanumeric } from "./utils";
 
 export async function generateKey(
   userId: string,
@@ -9,10 +10,9 @@ export async function generateKey(
   expiresAt?: Date,
   providerKeyIds?: string[]
 ) {
-  const randomBytes = crypto.randomBytes(32);
-  const rawKey = `1llm_${randomBytes.toString("hex")}`;
+  const rawKey = `1llm_sk_${generateAlphanumeric(64)}`;
 
-  const keyPrefix = rawKey.slice(0, 12);
+  const keyPrefix = rawKey.slice(0, 16);
 
   const keyHash = crypto.createHash("sha256").update(rawKey).digest("hex");
 
@@ -110,11 +110,11 @@ export async function listKeys(userId: string) {
 }
 
 export async function validateKey(rawKey: string) {
-  if (!rawKey.startsWith("1llm_")) {
+  if (!rawKey.startsWith("1llm_sk_")) {
     return null;
   }
 
-  const keyPrefix = rawKey.slice(0, 12);
+  const keyPrefix = rawKey.slice(0, 16);
 
   const candidates = await db
     .select()

@@ -1,3 +1,4 @@
+import { generateAlphanumeric } from "@/lib/api-keys/utils";
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { jwt } from "better-auth/plugins";
@@ -30,6 +31,7 @@ export const auth = betterAuth({
         oauthAuthServerConfig: true,
         openidConfig: true,
       },
+      generateClientSecret: () => generateAlphanumeric(64),
       validAudiences: [process.env.BETTER_AUTH_URL || "http://localhost:3000"],
       accessTokenExpiresIn: 3600, // 1 hour
       refreshTokenExpiresIn: 2592000, // 30 days

@@ -31,7 +31,7 @@ const resourceClient = oauthProviderResourceClient(auth);
  * Resolve the authentication context from an Authorization header value.
  *
  * Supports two auth methods:
- * 1. 1LLM API keys: Bearer tokens starting with "1llm_" — hash-verify against api_keys table
+ * 1. 1LLM API keys: Bearer tokens starting with "1llm_sk_" — hash-verify against api_keys table
  * 2. OAuth JWT access tokens: all other Bearer tokens — verify via plugin's JWT verification
  */
 export async function resolveAuth(
@@ -47,7 +47,7 @@ export async function resolveAuth(
   }
 
   // Route based on token format
-  if (token.startsWith("1llm_")) {
+  if (token.startsWith("1llm_sk_")) {
     return resolveApiKey(token);
   }
 

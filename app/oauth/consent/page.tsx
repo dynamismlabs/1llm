@@ -56,8 +56,8 @@ export default async function OAuthConsentPage({ searchParams }: PageProps) {
         query: { client_id: clientId },
       })
       if (client) {
-        clientName = (client.name as string) ?? clientName
-        clientLogo = (client.icon as string | null) ?? null
+        clientName = (client.client_name as string) ?? clientName
+        clientLogo = (client.logo_uri as string | null) ?? null
       }
     } catch {
       // Client not found — show with unknown name

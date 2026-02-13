@@ -1,62 +1,35 @@
-import { gateway } from "@ai-sdk/gateway";
-import {
-  customProvider,
-  extractReasoningMiddleware,
-  wrapLanguageModel,
-} from "ai";
-import { isTestEnvironment } from "../constants";
+import { createOpenRouter } from '@openrouter/ai-sdk-provider';
+import { type LanguageModel, extractReasoningMiddleware, wrapLanguageModel } from 'ai';
+import type { LanguageModelV3 } from '@ai-sdk/provider';
 
 const THINKING_SUFFIX_REGEX = /-thinking$/;
 
-export const myProvider = isTestEnvironment
-  ? (() => {
-      const {
-        artifactModel,
-        chatModel,
-        reasoningModel,
-        titleModel,
-      } = require("./models.mock");
-      return customProvider({
-        languageModels: {
-          "chat-model": chatModel,
-          "chat-model-reasoning": reasoningModel,
-          "title-model": titleModel,
-          "artifact-model": artifactModel,
-        },
-      });
-    })()
-  : null;
+export function getLanguageModel(modelId: string, apiKey: string): LanguageModel {
+  const openrouter = createOpenRouter({
+    baseURL: process.env.ONELLM_BASE_URL || 'http://localhost:3000/api/v1',
+    apiKey,
+  });
 
-export function getLanguageModel(modelId: string) {
-  if (isTestEnvironment && myProvider) {
-    return myProvider.languageModel(modelId);
-  }
-
-  const isReasoningModel =
-    modelId.includes("reasoning") || modelId.endsWith("-thinking");
+  const isReasoningModel = modelId.includes('reasoning') || modelId.endsWith('-thinking');
 
   if (isReasoningModel) {
-    const gatewayModelId = modelId.replace(THINKING_SUFFIX_REGEX, "");
+    const cleanModelId = modelId.replace(THINKING_SUFFIX_REGEX, '');
 
+    // biome-ignore lint: openrouter type mismatch with ai sdk
     return wrapLanguageModel({
-      model: gateway.languageModel(gatewayModelId),
-      middleware: extractReasoningMiddleware({ tagName: "thinking" }),
+      model: openrouter.languageModel(cleanModelId) as unknown as LanguageModelV3,
+      middleware: extractReasoningMiddleware({ tagName: 'thinking' }),
     });
   }
 
-  return gateway.languageModel(modelId);
+  return openrouter.languageModel(modelId) as unknown as LanguageModel;
 }
 
-export function getTitleModel() {
-  if (isTestEnvironment && myProvider) {
-    return myProvider.languageModel("title-model");
-  }
-  return gateway.languageModel("google/gemini-2.5-flash-lite");
-}
+export function getTitleModel(apiKey: string): LanguageModel {
+  const openrouter = createOpenRouter({
+    baseURL: process.env.ONELLM_BASE_URL || 'http://localhost:3000/api/v1',
+    apiKey,
+  });
 
-export function getArtifactModel() {
-  if (isTestEnvironment && myProvider) {
-    return myProvider.languageModel("artifact-model");
-  }
-  return gateway.languageModel("anthropic/claude-haiku-4.5");
+  return openrouter.languageModel('openai/gpt-5-nano') as unknown as LanguageModel;
 }

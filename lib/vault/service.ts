@@ -13,7 +13,7 @@ import {
   detectProvider,
   verifyKey as verifyProviderKey,
 } from "@/lib/vault/providers";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -71,6 +71,28 @@ function toKeyInfo(row: {
     updatedAt: row.updatedAt,
     keyHint: keyHintForProvider(row.provider),
   };
+}
+
+// ---------------------------------------------------------------------------
+// markKeyVerified
+// ---------------------------------------------------------------------------
+
+/**
+ * Conditionally flip a key's status to "verified" (e.g. after a successful
+ * provider call). No-ops if the key is already verified, avoiding unnecessary
+ * writes.
+ */
+export async function markKeyVerified(keyId: string): Promise<void> {
+  const now = new Date();
+  await db
+    .update(providerKeys)
+    .set({ status: "verified", lastVerifiedAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(providerKeys.id, keyId),
+        sql`${providerKeys.status} != 'verified'`
+      )
+    );
 }
 
 // ---------------------------------------------------------------------------

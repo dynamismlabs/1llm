@@ -5,12 +5,10 @@ import { motion } from "framer-motion";
 import { memo } from "react";
 import type { ChatMessage } from "@/lib/types";
 import { Suggestion } from "./elements/suggestion";
-import type { VisibilityType } from "./visibility-selector";
 
 type SuggestedActionsProps = {
   chatId: string;
   sendMessage: UseChatHelpers<ChatMessage>["sendMessage"];
-  selectedVisibilityType: VisibilityType;
 };
 
 function PureSuggestedActions({ chatId, sendMessage }: SuggestedActionsProps) {
@@ -18,7 +16,7 @@ function PureSuggestedActions({ chatId, sendMessage }: SuggestedActionsProps) {
     "What are the advantages of using Next.js?",
     "Write code to demonstrate Dijkstra's algorithm",
     "Help me write an essay about Silicon Valley",
-    "What is the weather in San Francisco?",
+    "Explain how LLM APIs work",
   ];
 
   return (
@@ -59,10 +57,6 @@ export const SuggestedActions = memo(
     if (prevProps.chatId !== nextProps.chatId) {
       return false;
     }
-    if (prevProps.selectedVisibilityType !== nextProps.selectedVisibilityType) {
-      return false;
-    }
-
     return true;
   }
 );

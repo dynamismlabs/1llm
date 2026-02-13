@@ -26,6 +26,11 @@ export const auth = betterAuth({
     oauthProvider({
       loginPage: "/login",
       consentPage: "/oauth/consent",
+      silenceWarnings: {
+        oauthAuthServerConfig: true,
+        openidConfig: true,
+      },
+      validAudiences: [process.env.BETTER_AUTH_URL || "http://localhost:3000"],
       accessTokenExpiresIn: 3600, // 1 hour
       refreshTokenExpiresIn: 2592000, // 30 days
       scopes: [...OIDC_SCOPES, ...PROVIDER_SCOPES],

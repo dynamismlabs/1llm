@@ -73,7 +73,14 @@ async function resolveApiKey(token: string): Promise<AuthContext> {
 
 async function resolveOAuthToken(token: string): Promise<AuthContext> {
   try {
-    const payload = await resourceClient.getActions().verifyAccessToken(token);
+    const baseUrl = process.env.BETTER_AUTH_URL || "http://localhost:3000";
+    const payload = await resourceClient.getActions().verifyAccessToken(token, {
+      jwksUrl: `${baseUrl}/api/auth/jwks`,
+      verifyOptions: {
+        audience: baseUrl,
+        issuer: `${baseUrl}/api/auth`,
+      },
+    });
 
     const userId = payload.sub as string;
     const clientId = payload.client_id as string | undefined;
@@ -85,7 +92,9 @@ async function resolveOAuthToken(token: string): Promise<AuthContext> {
       clientId,
       scopes: providerScopes,
     };
-  } catch {
+  } catch (error) {
+    console.error("[resolveOAuthToken] token verification failed:", error);
+    console.error("[resolveOAuthToken] token prefix:", token.substring(0, 20));
     throw new AuthError("Invalid access token", 401);
   }
 }

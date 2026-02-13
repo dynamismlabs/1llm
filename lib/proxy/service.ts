@@ -14,7 +14,15 @@
 // =============================================================================
 
 import crypto from "node:crypto";
-import { generateText, streamText } from "ai";
+import {
+  generateText,
+  streamText,
+  type ModelMessage,
+  type TextPart,
+  type ImagePart,
+  type ToolCallPart,
+  type ToolResultPart,
+} from "ai";
 import type { AuthContext } from "@/lib/types/oauth";
 import {
   parseModelId,
@@ -24,9 +32,10 @@ import {
 } from "./models";
 import { normalizeRequest, formatNonStreamingResponse } from "./format";
 import { createSSEStream } from "./streaming";
-import { getKeys, decryptKey } from "@/lib/vault/service";
+import { getKeys, decryptKey, markKeyVerified } from "@/lib/vault/service";
 import { checkRateLimit } from "@/lib/rate-limit/service";
 import { recordUsage } from "@/lib/metering/service";
+import { logError } from "@/lib/logging";
 import { db } from "@/lib/db";
 import { providerKeys, appKeyPermissions, apiKeyProviderKeys } from "@/lib/db/schema";
 import { eq, and, or, isNull, gt } from "drizzle-orm";
@@ -84,6 +93,47 @@ export interface NonStreamingResult {
     promptTokens: number;
     completionTokens: number;
   };
+}
+
+// =============================================================================
+// Message Format Conversion (OpenAI/OpenRouter → AI SDK)
+// =============================================================================
+
+/**
+ * Extract plain text from an OpenAI/OpenRouter content field.
+ * Handles both `"string"` and `[{type:"text", text:"..."}]` formats.
+ */
+function extractTextContent(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .filter((part: any) => part?.type === "text")
+      .map((part: any) => part.text)
+      .join("");
+  }
+  return String(content ?? "");
+}
+
+/**
+ * Convert OpenAI/OpenRouter user message content to AI SDK format.
+ * Passes through strings as-is; maps `image_url` parts to AI SDK `image` parts.
+ */
+function convertUserContent(
+  content: unknown
+): string | Array<TextPart | ImagePart> {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return String(content ?? "");
+
+  return content.map((part: any): TextPart | ImagePart => {
+    switch (part.type) {
+      case "text":
+        return { type: "text" as const, text: part.text };
+      case "image_url":
+        return { type: "image" as const, image: part.image_url?.url ?? part.image_url };
+      default:
+        return { type: "text" as const, text: "" };
+    }
+  });
 }
 
 // =============================================================================
@@ -166,17 +216,70 @@ export async function handleChatCompletion(
   const aiProvider = createProviderForRequest(provider, decryptedKey);
   const requestId = `chatcmpl-${crypto.randomUUID()}`;
 
-  // Convert messages to AI SDK format. The AI SDK expects
-  // { role, content } objects. We pass through whatever the client sent
-  // after normalisation.
-  const messages = normalized.messages.map((msg) => ({
-    role: msg.role as "user" | "assistant" | "system",
-    content: msg.content as string,
-  }));
+  // Extract system/developer messages and build a single system prompt string.
+  // AI SDK expects system messages as a separate `system` parameter, not in
+  // the messages array.
+  const systemMessages = normalized.messages.filter(
+    (msg) => msg.role === "system" || msg.role === "developer"
+  );
+  const systemPrompt =
+    systemMessages.length > 0
+      ? systemMessages.map((msg) => extractTextContent(msg.content)).join("\n\n")
+      : undefined;
+
+  // Convert non-system messages from OpenAI/OpenRouter format to AI SDK format.
+  const messages: ModelMessage[] = normalized.messages
+    .filter((msg) => msg.role !== "system" && msg.role !== "developer")
+    .map((msg): ModelMessage => {
+      if (msg.role === "assistant") {
+        const content: Array<TextPart | ToolCallPart> = [];
+        const textContent = extractTextContent(msg.content);
+        if (textContent) {
+          content.push({ type: "text" as const, text: textContent });
+        }
+        if (Array.isArray((msg as any).tool_calls)) {
+          for (const tc of (msg as any).tool_calls) {
+            content.push({
+              type: "tool-call" as const,
+              toolCallId: tc.id,
+              toolName: tc.function?.name,
+              input: JSON.parse(tc.function?.arguments ?? "{}"),
+            });
+          }
+        }
+        return {
+          role: "assistant" as const,
+          content: content.length > 0 ? content : textContent,
+        };
+      }
+
+      if (msg.role === "tool") {
+        const toolResult: ToolResultPart = {
+          type: "tool-result" as const,
+          toolCallId: (msg as any).tool_call_id as string,
+          toolName: "",
+          output: {
+            type: "text" as const,
+            value: extractTextContent(msg.content),
+          },
+        };
+        return {
+          role: "tool" as const,
+          content: [toolResult],
+        };
+      }
+
+      // User messages — handle multimodal content (text + images)
+      return {
+        role: "user" as const,
+        content: convertUserContent(msg.content),
+      };
+    });
 
   // Common parameters shared between generateText and streamText
   const commonParams = {
     model: aiProvider(model),
+    ...(systemPrompt && { system: systemPrompt }),
     messages,
     ...(normalized.maxTokens !== undefined && {
       maxTokens: normalized.maxTokens,
@@ -222,10 +325,10 @@ export async function handleChatCompletion(
         completionTokens,
         latencyMs: Date.now() - startTime,
         status: "success",
-      }).catch(() => {
-        // Usage recording failures are non-critical; swallow them
-        // to avoid breaking the response.
-      });
+      }).catch((e) => logError(e, { op: "recordUsage", requestId, keyId }));
+
+      // Fire-and-forget key verification
+      markKeyVerified(keyId).catch((e) => logError(e, { op: "markKeyVerified", keyId }));
 
       return { promptTokens, completionTokens };
     });
@@ -264,9 +367,10 @@ export async function handleChatCompletion(
       completionTokens,
       latencyMs,
       status: "success",
-    }).catch(() => {
-      // Non-critical — swallow
-    });
+    }).catch((e) => logError(e, { op: "recordUsage", requestId, keyId }));
+
+    // Fire-and-forget key verification
+    markKeyVerified(keyId).catch((e) => logError(e, { op: "markKeyVerified", keyId }));
 
     return {
       response,
@@ -286,9 +390,7 @@ export async function handleChatCompletion(
       status: "error",
       errorMessage:
         error instanceof Error ? error.message : "Unknown provider error",
-    }).catch(() => {
-      // Non-critical — swallow
-    });
+    }).catch((e) => logError(e, { op: "recordUsage", requestId, keyId }));
 
     if (error instanceof ProxyError) throw error;
 

@@ -7,7 +7,12 @@
     "build": "next build",
     "start": "next start",
     "ts": "tsc --noEmit true",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:generate": "drizzle-kit generate",
+    "db:push": "drizzle-kit push",
+    "db:migrate": "drizzle-kit migrate",
+    "db:migrate:staging": "dotenv -e .env.staging -- drizzle-kit migrate",
+    "db:migrate:prod": "dotenv -e .env.prod -- drizzle-kit migrate"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.41",
@@ -52,6 +57,8 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv": "^17.3.1",
+    "dotenv-cli": "^11.0.0",
     "drizzle-kit": "^0.31.9",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",

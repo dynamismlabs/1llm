@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   LayoutDashboard,
+  MessageSquare,
   Key,
   AppWindow,
   PieChart,
@@ -19,6 +20,7 @@ import { Button } from "@/components/ui/button"
 const sidebarItems = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { title: "Keys Management", href: "/keys", icon: Key },
+  { title: "Chat", href: "/chat", icon: MessageSquare },
   { title: "Connected Apps", href: "/apps", icon: AppWindow },
   { title: "Usage & Billing", href: "/billing", icon: PieChart },
   { title: "Developer Portal", href: "/developers", icon: Code },

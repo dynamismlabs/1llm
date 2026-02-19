@@ -1,7 +1,7 @@
-import { createOpenAI } from "@ai-sdk/openai";
-import { createAnthropic } from "@ai-sdk/anthropic";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { createMistral } from "@ai-sdk/mistral";
+import { createOpenAI } from '@ai-sdk/openai';
+import { createAnthropic } from '@ai-sdk/anthropic';
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import { createMistral } from '@ai-sdk/mistral';
 
 // =============================================================================
 // Model ID Parsing
@@ -17,11 +17,9 @@ export function parseModelId(modelId: string): {
   provider: string;
   model: string;
 } {
-  const slashIndex = modelId.indexOf("/");
+  const slashIndex = modelId.indexOf('/');
   if (slashIndex === -1) {
-    throw new Error(
-      `Invalid model ID "${modelId}": expected format "provider/model"`
-    );
+    throw new Error(`Invalid model ID "${modelId}": expected format "provider/model"`);
   }
   return {
     provider: modelId.slice(0, slashIndex),
@@ -46,18 +44,18 @@ const PROVIDER_MAP: Record<string, (key: string) => any> = {
   groq: (key) =>
     createOpenAI({
       apiKey: key,
-      baseURL: "https://api.groq.com/openai/v1",
+      baseURL: 'https://api.groq.com/openai/v1',
     }),
   mistral: (key) => createMistral({ apiKey: key }),
   perplexity: (key) =>
     createOpenAI({
       apiKey: key,
-      baseURL: "https://api.perplexity.ai",
+      baseURL: 'https://api.perplexity.ai',
     }),
   together: (key) =>
     createOpenAI({
       apiKey: key,
-      baseURL: "https://api.together.xyz/v1",
+      baseURL: 'https://api.together.xyz/v1',
     }),
 };
 
@@ -71,10 +69,7 @@ const PROVIDER_MAP: Record<string, (key: string) => any> = {
  *
  * @throws Error if the provider is not in PROVIDER_MAP.
  */
-export function createProviderForRequest(
-  providerName: string,
-  decryptedKey: string
-) {
+export function createProviderForRequest(providerName: string, decryptedKey: string) {
   const factory = PROVIDER_MAP[providerName];
   if (!factory) {
     throw new Error(`Unsupported provider: ${providerName}`);
@@ -110,42 +105,42 @@ export const MODEL_REGISTRY: ModelInfo[] = [
   // OpenAI
   // ---------------------------------------------------------------------------
   {
-    id: "openai/gpt-4o",
-    name: "GPT-4o",
-    provider: "openai",
-    modelId: "gpt-4o",
+    id: 'openai/gpt-4o',
+    name: 'GPT-4o',
+    provider: 'openai',
+    modelId: 'gpt-4o',
     contextLength: 128_000,
     pricing: { prompt: 2.5, completion: 10 },
   },
   {
-    id: "openai/gpt-4o-mini",
-    name: "GPT-4o Mini",
-    provider: "openai",
-    modelId: "gpt-4o-mini",
+    id: 'openai/gpt-4o-mini',
+    name: 'GPT-4o Mini',
+    provider: 'openai',
+    modelId: 'gpt-4o-mini',
     contextLength: 128_000,
     pricing: { prompt: 0.15, completion: 0.6 },
   },
   {
-    id: "openai/gpt-4-turbo",
-    name: "GPT-4 Turbo",
-    provider: "openai",
-    modelId: "gpt-4-turbo",
+    id: 'openai/gpt-4-turbo',
+    name: 'GPT-4 Turbo',
+    provider: 'openai',
+    modelId: 'gpt-4-turbo',
     contextLength: 128_000,
     pricing: { prompt: 10, completion: 30 },
   },
   {
-    id: "openai/o1",
-    name: "o1",
-    provider: "openai",
-    modelId: "o1",
+    id: 'openai/o1',
+    name: 'o1',
+    provider: 'openai',
+    modelId: 'o1',
     contextLength: 200_000,
     pricing: { prompt: 15, completion: 60 },
   },
   {
-    id: "openai/o3-mini",
-    name: "o3-mini",
-    provider: "openai",
-    modelId: "o3-mini",
+    id: 'openai/o3-mini',
+    name: 'o3-mini',
+    provider: 'openai',
+    modelId: 'o3-mini',
     contextLength: 200_000,
     pricing: { prompt: 1.1, completion: 4.4 },
   },
@@ -154,26 +149,26 @@ export const MODEL_REGISTRY: ModelInfo[] = [
   // Anthropic
   // ---------------------------------------------------------------------------
   {
-    id: "anthropic/claude-sonnet-4-5-20250514",
-    name: "Claude Sonnet 4.5",
-    provider: "anthropic",
-    modelId: "claude-sonnet-4-5-20250514",
+    id: 'anthropic/claude-sonnet-4-5-20250514',
+    name: 'Claude Sonnet 4.5',
+    provider: 'anthropic',
+    modelId: 'claude-sonnet-4-5-20250514',
     contextLength: 200_000,
     pricing: { prompt: 3, completion: 15 },
   },
   {
-    id: "anthropic/claude-3-5-haiku-20241022",
-    name: "Claude 3.5 Haiku",
-    provider: "anthropic",
-    modelId: "claude-3-5-haiku-20241022",
+    id: 'anthropic/claude-3-5-haiku-20241022',
+    name: 'Claude 3.5 Haiku',
+    provider: 'anthropic',
+    modelId: 'claude-3-5-haiku-20241022',
     contextLength: 200_000,
     pricing: { prompt: 0.8, completion: 4 },
   },
   {
-    id: "anthropic/claude-3-opus-20240229",
-    name: "Claude 3 Opus",
-    provider: "anthropic",
-    modelId: "claude-3-opus-20240229",
+    id: 'anthropic/claude-3-opus-20240229',
+    name: 'Claude 3 Opus',
+    provider: 'anthropic',
+    modelId: 'claude-3-opus-20240229',
     contextLength: 200_000,
     pricing: { prompt: 15, completion: 75 },
   },
@@ -182,26 +177,26 @@ export const MODEL_REGISTRY: ModelInfo[] = [
   // Google
   // ---------------------------------------------------------------------------
   {
-    id: "google/gemini-2.0-flash",
-    name: "Gemini 2.0 Flash",
-    provider: "google",
-    modelId: "gemini-2.0-flash",
+    id: 'google/gemini-2.0-flash',
+    name: 'Gemini 2.0 Flash',
+    provider: 'google',
+    modelId: 'gemini-2.0-flash',
     contextLength: 1_048_576,
     pricing: { prompt: 0.1, completion: 0.4 },
   },
   {
-    id: "google/gemini-1.5-pro",
-    name: "Gemini 1.5 Pro",
-    provider: "google",
-    modelId: "gemini-1.5-pro",
+    id: 'google/gemini-1.5-pro',
+    name: 'Gemini 1.5 Pro',
+    provider: 'google',
+    modelId: 'gemini-1.5-pro',
     contextLength: 2_097_152,
     pricing: { prompt: 1.25, completion: 5 },
   },
   {
-    id: "google/gemini-1.5-flash",
-    name: "Gemini 1.5 Flash",
-    provider: "google",
-    modelId: "gemini-1.5-flash",
+    id: 'google/gemini-1.5-flash',
+    name: 'Gemini 1.5 Flash',
+    provider: 'google',
+    modelId: 'gemini-1.5-flash',
     contextLength: 1_048_576,
     pricing: { prompt: 0.075, completion: 0.3 },
   },
@@ -210,34 +205,42 @@ export const MODEL_REGISTRY: ModelInfo[] = [
   // Groq (OpenAI-compatible)
   // ---------------------------------------------------------------------------
   {
-    id: "groq/openai/gpt-oss-120b",
-    name: "GPT-OSS 120B",
-    provider: "groq",
-    modelId: "openai/gpt-oss-120b",
+    id: 'groq/openai/gpt-oss-120b',
+    name: 'GPT-OSS 120B',
+    provider: 'groq',
+    modelId: 'openai/gpt-oss-120b',
     contextLength: 131_072,
     pricing: { prompt: 0.15, completion: 0.6 },
   },
   {
-    id: "groq/openai/gpt-oss-20b",
-    name: "GPT-OSS 20B",
-    provider: "groq",
-    modelId: "openai/gpt-oss-20b",
+    id: 'groq/openai/gpt-oss-20b',
+    name: 'GPT-OSS 20B',
+    provider: 'groq',
+    modelId: 'openai/gpt-oss-20b',
     contextLength: 131_072,
     pricing: { prompt: 0.075, completion: 0.3 },
   },
   {
-    id: "groq/llama-3.3-70b-versatile",
-    name: "Llama 3.3 70B Versatile",
-    provider: "groq",
-    modelId: "llama-3.3-70b-versatile",
+    id: 'groq/moonshotai/kimi-k2-instruct-0905',
+    name: 'Kimi K2 0905',
+    provider: 'groq',
+    modelId: 'moonshotai/kimi-k2-instruct-0905',
+    contextLength: 262_144,
+    pricing: { prompt: 1, completion: 3 },
+  },
+  {
+    id: 'groq/llama-3.3-70b-versatile',
+    name: 'Llama 3.3 70B Versatile',
+    provider: 'groq',
+    modelId: 'llama-3.3-70b-versatile',
     contextLength: 131_072,
     pricing: { prompt: 0.59, completion: 0.79 },
   },
   {
-    id: "groq/llama-3.1-8b-instant",
-    name: "Llama 3.1 8B Instant",
-    provider: "groq",
-    modelId: "llama-3.1-8b-instant",
+    id: 'groq/llama-3.1-8b-instant',
+    name: 'Llama 3.1 8B Instant',
+    provider: 'groq',
+    modelId: 'llama-3.1-8b-instant',
     contextLength: 131_072,
     pricing: { prompt: 0.05, completion: 0.08 },
   },
@@ -246,26 +249,26 @@ export const MODEL_REGISTRY: ModelInfo[] = [
   // Mistral
   // ---------------------------------------------------------------------------
   {
-    id: "mistral/mistral-large-latest",
-    name: "Mistral Large",
-    provider: "mistral",
-    modelId: "mistral-large-latest",
+    id: 'mistral/mistral-large-latest',
+    name: 'Mistral Large',
+    provider: 'mistral',
+    modelId: 'mistral-large-latest',
     contextLength: 128_000,
     pricing: { prompt: 2, completion: 6 },
   },
   {
-    id: "mistral/mistral-small-latest",
-    name: "Mistral Small",
-    provider: "mistral",
-    modelId: "mistral-small-latest",
+    id: 'mistral/mistral-small-latest',
+    name: 'Mistral Small',
+    provider: 'mistral',
+    modelId: 'mistral-small-latest',
     contextLength: 128_000,
     pricing: { prompt: 0.1, completion: 0.3 },
   },
   {
-    id: "mistral/codestral-latest",
-    name: "Codestral",
-    provider: "mistral",
-    modelId: "codestral-latest",
+    id: 'mistral/codestral-latest',
+    name: 'Codestral',
+    provider: 'mistral',
+    modelId: 'codestral-latest',
     contextLength: 256_000,
     pricing: { prompt: 0.3, completion: 0.9 },
   },

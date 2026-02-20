@@ -30,7 +30,12 @@ import {
   getAvailableModels,
   getModelInfo,
 } from "./models";
-import { normalizeRequest, formatNonStreamingResponse } from "./format";
+import {
+  normalizeRequest,
+  formatNonStreamingResponse,
+  convertToolsToAISDK,
+  convertToolChoiceToAISDK,
+} from "./format";
 import { createSSEStream } from "./streaming";
 import { getKeys, decryptKey, markKeyVerified } from "@/lib/vault/service";
 import { checkRateLimit } from "@/lib/rate-limit/service";
@@ -299,6 +304,13 @@ export async function handleChatCompletion(
         ? normalized.stop
         : [normalized.stop],
     }),
+    ...(normalized.tools && {
+      tools: convertToolsToAISDK(normalized.tools),
+    }),
+    ...(normalized.tools && normalized.toolChoice && {
+      toolChoice: convertToolChoiceToAISDK(normalized.toolChoice),
+    }),
+    maxSteps: 1, // Prevent AI SDK from auto-executing multi-step tool loops
   };
 
   // -------------------------------------------------------------------------
@@ -307,7 +319,7 @@ export async function handleChatCompletion(
   if (normalized.stream) {
     const result = streamText(commonParams);
 
-    const sseStream = createSSEStream(result.textStream, normalized.model, requestId);
+    const sseStream = createSSEStream(result.fullStream, normalized.model, requestId);
 
     // Build a promise that resolves with usage once the stream completes
     const usagePromise = Promise.resolve(result.usage).then((usage) => {
@@ -346,11 +358,19 @@ export async function handleChatCompletion(
     const completionTokens = result.usage?.outputTokens ?? 0;
     const latencyMs = Date.now() - startTime;
 
+    // Map AI SDK toolCalls to the shape expected by formatNonStreamingResponse
+    const toolCalls = result.toolCalls?.map((tc: any) => ({
+      toolCallId: tc.toolCallId,
+      toolName: tc.toolName,
+      args: tc.input,
+    }));
+
     const response = formatNonStreamingResponse(
       {
         text: result.text,
         finishReason: result.finishReason,
         usage: { promptTokens, completionTokens },
+        ...(toolCalls && toolCalls.length > 0 && { toolCalls }),
       },
       normalized.model,
       requestId

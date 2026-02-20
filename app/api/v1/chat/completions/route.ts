@@ -1,10 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
-import { resolveAuth, AuthError } from "@/lib/proxy/auth";
-import {
-  handleChatCompletion,
-  ProxyError,
-  type StreamingResult,
-} from "@/lib/proxy/service";
+import { NextRequest, NextResponse } from 'next/server';
+import { resolveAuth, AuthError } from '@/lib/proxy/auth';
+import { handleChatCompletion, ProxyError, type StreamingResult } from '@/lib/proxy/service';
+import { v7 as uuidv7 } from 'uuid';
 
 // =============================================================================
 // POST /api/v1/chat/completions
@@ -18,13 +15,13 @@ import {
 // =============================================================================
 
 export async function POST(request: NextRequest) {
-  const requestId = crypto.randomUUID();
+  const requestId = `req_${uuidv7()}`;
 
   try {
     // -------------------------------------------------------------------------
     // 1. Authenticate
     // -------------------------------------------------------------------------
-    const authHeader = request.headers.get("authorization");
+    const authHeader = request.headers.get('authorization');
     const authContext = await resolveAuth(authHeader);
 
     // -------------------------------------------------------------------------
@@ -37,12 +34,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error: {
-            message: "Invalid JSON in request body",
-            type: "invalid_request",
+            message: 'Invalid JSON in request body',
+            type: 'invalid_request',
             code: 400,
           },
         },
-        { status: 400, headers: { "X-Request-ID": requestId } }
+        { status: 400, headers: { 'X-Request-ID': requestId } },
       );
     }
 
@@ -54,22 +51,22 @@ export async function POST(request: NextRequest) {
     // -------------------------------------------------------------------------
     // 4. Return response — streaming or non-streaming
     // -------------------------------------------------------------------------
-    if ("stream" in result) {
+    if ('stream' in result) {
       // StreamingResult — return SSE stream
       const streamingResult = result as StreamingResult;
       return new Response(streamingResult.stream, {
         headers: {
-          "Content-Type": "text/event-stream",
-          "Cache-Control": "no-cache",
-          Connection: "keep-alive",
-          "X-Request-ID": requestId,
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+          'X-Request-ID': requestId,
         },
       });
     }
 
     // NonStreamingResult — return JSON
     return NextResponse.json(result.response, {
-      headers: { "X-Request-ID": requestId },
+      headers: { 'X-Request-ID': requestId },
     });
   } catch (error) {
     // -------------------------------------------------------------------------
@@ -80,33 +77,32 @@ export async function POST(request: NextRequest) {
         {
           error: {
             message: error.message,
-            type: "auth_error",
+            type: 'auth_error',
             code: error.statusCode,
           },
         },
-        { status: error.statusCode, headers: { "X-Request-ID": requestId } }
+        { status: error.statusCode, headers: { 'X-Request-ID': requestId } },
       );
     }
 
     if (error instanceof ProxyError) {
       return NextResponse.json(error.toJSON(), {
         status: error.statusCode,
-        headers: { "X-Request-ID": requestId },
+        headers: { 'X-Request-ID': requestId },
       });
     }
 
     // Unexpected error — return 500 in OpenRouter error format
-    const message =
-      error instanceof Error ? error.message : "Internal server error";
+    const message = error instanceof Error ? error.message : 'Internal server error';
     return NextResponse.json(
       {
         error: {
           message,
-          type: "internal_error",
+          type: 'internal_error',
           code: 500,
         },
       },
-      { status: 500, headers: { "X-Request-ID": requestId } }
+      { status: 500, headers: { 'X-Request-ID': requestId } },
     );
   }
 }

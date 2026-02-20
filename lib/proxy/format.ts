@@ -6,6 +6,31 @@
 // representation used by the Vercel AI SDK proxy layer.
 // =============================================================================
 
+import { tool as aiTool, jsonSchema } from "ai";
+import type { ToolSet } from "ai";
+
+// =============================================================================
+// Tool-related types (OpenAI wire format)
+// =============================================================================
+
+export type OpenAITool = {
+  type: "function";
+  function: { name: string; description?: string; parameters?: object };
+};
+
+export type OpenAIToolChoice =
+  | "auto"
+  | "required"
+  | "none"
+  | { type: "function"; function: { name: string } };
+
+export type OpenAIToolCallDelta = {
+  index: number;
+  id?: string;
+  type?: "function";
+  function?: { name?: string; arguments?: string };
+};
+
 /**
  * Normalised internal request shape.  Fields map 1-to-1 to the AI SDK
  * `generateText` / `streamText` options wherever possible.
@@ -21,6 +46,8 @@ export interface NormalizedRequest {
   presencePenalty?: number;
   stop?: string | string[];
   n?: number;
+  tools?: OpenAITool[];
+  toolChoice?: OpenAIToolChoice;
 }
 
 /**
@@ -54,7 +81,68 @@ export function normalizeRequest(body: Record<string, unknown>): NormalizedReque
       stop: body.stop as string | string[],
     }),
     ...(body.n !== undefined && { n: body.n as number }),
+    ...(Array.isArray(body.tools) && body.tools.length > 0 && {
+      tools: body.tools as OpenAITool[],
+    }),
+    ...(body.tool_choice !== undefined && {
+      toolChoice: body.tool_choice as OpenAIToolChoice,
+    }),
   };
+}
+
+// =============================================================================
+// Tool conversion helpers
+// =============================================================================
+
+/**
+ * Convert an array of OpenAI-format tool definitions to the AI SDK `ToolSet`
+ * format (an object map keyed by tool name).
+ *
+ * No `execute` function is provided because we're a proxy — the client is
+ * responsible for executing tool calls and sending results back.
+ */
+export function convertToolsToAISDK(tools: OpenAITool[]): ToolSet {
+  const result: ToolSet = {};
+  for (const t of tools) {
+    result[t.function.name] = aiTool({
+      description: t.function.description,
+      inputSchema: jsonSchema(
+        (t.function.parameters as any) ?? { type: "object" }
+      ),
+    });
+  }
+  return result;
+}
+
+/**
+ * Convert an OpenAI-format `tool_choice` value to the AI SDK equivalent.
+ *
+ * - `"auto"` / `"required"` / `"none"` pass through as-is.
+ * - `{ type: "function", function: { name } }` maps to `{ type: "tool", toolName: name }`.
+ */
+export function convertToolChoiceToAISDK(
+  choice: OpenAIToolChoice
+): "auto" | "required" | "none" | { type: "tool"; toolName: string } {
+  if (typeof choice === "string") return choice;
+  return { type: "tool", toolName: choice.function.name };
+}
+
+// =============================================================================
+// Finish reason mapping
+// =============================================================================
+
+const FINISH_REASON_MAP: Record<string, string> = {
+  "tool-calls": "tool_calls",
+  "content-filter": "content_filter",
+};
+
+/**
+ * Map AI SDK finish reasons to OpenAI wire-format finish reasons.
+ * Passes through unknown reasons unchanged.
+ */
+export function mapFinishReason(reason: string | undefined): string {
+  if (!reason) return "stop";
+  return FINISH_REASON_MAP[reason] ?? reason;
 }
 
 // =============================================================================
@@ -70,12 +158,31 @@ export function formatNonStreamingResponse(
     text?: string;
     finishReason?: string;
     usage?: { promptTokens?: number; completionTokens?: number };
+    toolCalls?: Array<{ toolCallId: string; toolName: string; args: unknown }>;
   },
   model: string,
   requestId: string
 ) {
   const promptTokens = result.usage?.promptTokens ?? 0;
   const completionTokens = result.usage?.completionTokens ?? 0;
+
+  const hasToolCalls = result.toolCalls && result.toolCalls.length > 0;
+
+  const message: Record<string, unknown> = {
+    role: "assistant" as const,
+    content: hasToolCalls ? (result.text || null) : (result.text ?? ""),
+  };
+
+  if (hasToolCalls) {
+    message.tool_calls = result.toolCalls!.map((tc) => ({
+      id: tc.toolCallId,
+      type: "function" as const,
+      function: {
+        name: tc.toolName,
+        arguments: typeof tc.args === "string" ? tc.args : JSON.stringify(tc.args),
+      },
+    }));
+  }
 
   return {
     id: requestId,
@@ -85,11 +192,8 @@ export function formatNonStreamingResponse(
     choices: [
       {
         index: 0,
-        message: {
-          role: "assistant" as const,
-          content: result.text ?? "",
-        },
-        finish_reason: result.finishReason ?? "stop",
+        message,
+        finish_reason: mapFinishReason(result.finishReason),
       },
     ],
     usage: {
@@ -115,6 +219,7 @@ export function formatNonStreamingResponse(
 export function formatStreamChunk(
   chunk: {
     text?: string;
+    toolCalls?: OpenAIToolCallDelta[];
     isFirst?: boolean;
     isLast?: boolean;
     finishReason?: string;
@@ -122,6 +227,21 @@ export function formatStreamChunk(
   model: string,
   requestId: string
 ) {
+  const delta: Record<string, unknown> = {};
+
+  if (chunk.isFirst) {
+    delta.role = "assistant" as const;
+  }
+
+  // Only include content when there's actual text
+  if (chunk.text) {
+    delta.content = chunk.text;
+  }
+
+  if (chunk.toolCalls && chunk.toolCalls.length > 0) {
+    delta.tool_calls = chunk.toolCalls;
+  }
+
   return {
     id: requestId,
     object: "chat.completion.chunk" as const,
@@ -130,12 +250,9 @@ export function formatStreamChunk(
     choices: [
       {
         index: 0,
-        delta: {
-          content: chunk.text ?? "",
-          ...(chunk.isFirst ? { role: "assistant" as const } : {}),
-        },
+        delta,
         finish_reason: chunk.isLast
-          ? chunk.finishReason ?? "stop"
+          ? mapFinishReason(chunk.finishReason)
           : null,
       },
     ],
